@@ -54,7 +54,6 @@ jobs:
 
           ansible-playbook playbooks/remove-worker.yml \
             -e "{\"nodes_to_remove\": $NODES_JSON}"
-            --limit "$TARGET" \
             --check \
             --diff 2>&1
 
