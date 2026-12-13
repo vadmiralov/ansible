@@ -1,0 +1,65 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/containerd
+- name: Install containerd
+  ansible.builtin.apt:
+    name: containerd
+    state: present
+    update_cache: true
+
+- name: Enable and start containerd
+  ansible.builtin.service:
+    name: containerd
+    state: started
+    enabled: true
+
+- name: Backup existing containerd configuration
+  ansible.builtin.copy:
+    src: /etc/containerd/config.toml
+    dest: /etc/containerd/config.toml.before-fix
+    remote_src: true
+    force: false
+
+- name: Generate complete default containerd configuration
+  ansible.builtin.command:
+    cmd: containerd config default
+  register: containerd_default_config
+  changed_when: false
+
+- name: Write complete containerd configuration
+  ansible.builtin.copy:
+    content: "{{ containerd_default_config.stdout }}\n"
+    dest: /etc/containerd/config.toml
+    mode: '0644'
+  notify:
+    - Restart containerd
+    - Restart kubelet
+
+- name: Configure SystemdCgroup
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = {{ containerd_systemd_cgroup | lower }}'
+  notify:
+    - Restart containerd
+    - Restart kubelet
+
+- name: Configure sandbox image
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'sandbox_image = ".*"'
+    replace: 'sandbox_image = "{{ containerd_sandbox_image }}"'
+  notify:
+    - Restart containerd
+    - Restart kubelet
+
+- name: Configure CNI binary directory
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'bin_dir = "/usr/lib/cni"'
+    replace: 'bin_dir = "{{ containerd_cni_bin_dir }}"'
+  notify:
+    - Restart containerd
+    - Restart kubelet
+        
+

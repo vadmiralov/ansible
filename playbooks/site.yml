@@ -1,0 +1,37 @@
+---
+- name: Prepare all Kubernetes nodes
+  hosts: kubernetes
+  become: true
+  gather_facts: true
+  roles:
+    - common
+    - kernel
+    - containerd
+    - kubernetes_repo
+    - kubernetes
+
+- name: Configure Kubernetes control plane
+  hosts: control_plane
+  become: true
+  gather_facts: false
+  roles:
+    - control_plane
+    - flannel
+
+- name: Join Kubernetes workers
+  hosts: workers
+  become: true
+  gather_facts: false
+  roles:
+    - role: worker
+      tags:
+        - join
+
+- name: Validate Kubernetes cluster
+  hosts: kubernetes
+  become: true
+  gather_facts: false
+  roles:
+    - role: validation
+      tags:
+        - validation

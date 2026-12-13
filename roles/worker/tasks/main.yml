@@ -1,0 +1,22 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/worker
+- name: Generate Kubernetes join command
+  ansible.builtin.command:
+    cmd: kubeadm token create --print-join-command
+  delegate_to: k8s-master
+  become: true
+  run_once: true
+  register: kubeadm_join_command
+  changed_when: false
+  no_log: true
+  tags:
+    - join
+
+- name: Join worker nodes
+  ansible.builtin.command:
+    cmd: "{{ kubeadm_join_command.stdout }} --cri-socket=unix:///run/containerd/containerd.sock"
+    creates: /etc/kubernetes/kubelet.conf
+  no_log: true
+  tags:
+    - join

@@ -1,0 +1,12 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/control_plane
+- name: Initialize Kubernetes cluster
+  ansible.builtin.command:
+    cmd: >-
+      kubeadm init
+      --apiserver-advertise-address={{ kubernetes_control_plane_ip }}
+      --pod-network-cidr={{ kubernetes_pod_network_cidr }}
+      --cri-socket=unix:///run/containerd/containerd.sock
+  args:
+    creates: /etc/kubernetes/admin.conf

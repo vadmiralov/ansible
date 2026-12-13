@@ -1,0 +1,8 @@
+---
+- name: Remove Kubernetes workers
+  hosts: workers
+  become: true
+  gather_facts: false
+  roles:
+    - node_removal
+  
