@@ -8,11 +8,8 @@ on:
       limit:
         description: "Target hosts"
         required: true
-        type: choice
-        default: kubernetes
-        options:
-          - k8s-worker1
-          - k8s-worker2
+        type: string
+
 
 permissions:
   contents: read
