@@ -1,0 +1,101 @@
+
+
+name: Ansible Kubernetes Node Removal
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Target hosts"
+        required: true
+        type: choice
+        default: kubernetes
+        options:
+          - workers
+          - k8s-worker1
+          - k8s-worker2
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Ansible Check and Diff
+    runs-on: [self-hosted, Linux, X64, xenserver]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible
+        shell: bash
+        run: |
+          python3 -m venv "$HOME/.venvs/ansible"
+          "$HOME/.venvs/ansible/bin/pip" install ansible-core
+          echo "$HOME/.venvs/ansible/bin" >> "$GITHUB_PATH"
+
+      - name: Configure SSH key
+        shell: bash
+        env:
+          ANSIBLE_SSH_PRIVATE_KEY: ${{ secrets.ANSIBLE_SSH_PRIVATE_KEY }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$ANSIBLE_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+
+      - name: Ansible syntax check
+        run: |
+          ansible-playbook playbooks/site.yml --syntax-check
+
+      - name: Ansible check and diff
+        shell: bash
+        env:
+          TARGET: ${{ inputs.limit }}
+        run: |
+          set -o pipefail
+          ansible-playbook playbooks/remove-worker.yml \
+            --limit "$TARGET" \
+            --check \
+            --diff 2>&1
+
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f "$HOME/.ssh/id_ed25519"
+
+  apply:
+    name: Apply Ansible Changes
+    needs: plan
+    runs-on: [self-hosted, Linux, X64, xenserver]
+    environment:
+      name: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible
+        shell: bash
+        run: |
+          python3 -m venv "$HOME/.venvs/ansible"
+          "$HOME/.venvs/ansible/bin/pip" install ansible-core
+          echo "$HOME/.venvs/ansible/bin" >> "$GITHUB_PATH"
+
+      - name: Configure SSH key
+        shell: bash
+        env:
+          ANSIBLE_SSH_PRIVATE_KEY: ${{ secrets.ANSIBLE_SSH_PRIVATE_KEY }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$ANSIBLE_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+
+      - name: Apply changes
+        env:
+          TARGET: ${{ inputs.limit }}
+        run: |
+          ansible-playbook playbooks/remove-worker.yml --limit "$TARGET"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f "$HOME/.ssh/id_ed25519"
