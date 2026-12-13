@@ -1,0 +1,17 @@
+common_cache_valid_time: 3600
+common_packages_list:
+  - ca-certificates
+  - curl
+  - wget
+  - gnupg
+  - vim
+  - sudo
+  - chrony
+  - iproute2
+  - iptables
+  - ipset
+  - conntrack
+  - socat
+  - ethtool
+  - jq
+  
