@@ -10,6 +10,7 @@
       Specify valid worker nodes in nodes_to_remove.
       Control plane nodes cannot be removed.
   run_once: true
+  when: inventory_hostname in nodes_to_remove
 
 - name: Drain selected worker nodes
   ansible.builtin.command:
@@ -21,10 +22,12 @@
   delegate_to: k8s-master
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
+  when: inventory_hostname in nodes_to_remove
 
 - name: Reset Kubernetes on selected workers
   ansible.builtin.command:
     cmd: kubeadm reset --force
+  when: inventory_hostname in nodes_to_remove
 
 - name: Delete worker nodes from cluster
   ansible.builtin.command:
@@ -32,6 +35,7 @@
   delegate_to: k8s-master
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
+  when: inventory_hostname in nodes_to_remove
 
 - name: Verify worker removal
   ansible.builtin.command:
@@ -42,3 +46,4 @@
   failed_when: node_check.rc == 0
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
+  when: inventory_hostname in nodes_to_remove
