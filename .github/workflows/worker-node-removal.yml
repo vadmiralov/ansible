@@ -5,7 +5,7 @@ name: Ansible Kubernetes Node Removal
 on:
   workflow_dispatch:
     inputs:
-      limit:
+      nodes:
         description: "Target hosts"
         required: true
         type: string
@@ -46,7 +46,7 @@ jobs:
       - name: Ansible check and diff
         shell: bash
         env:
-          TARGET: ${{ inputs.limit }}
+          NODES: ${{ inputs.nodes }}
         run: |
           IFS=',' read -ra NODES_ARRAY <<< "$NODES"
 
