@@ -52,6 +52,9 @@ jobs:
 
           NODES_JSON=$(printf '%s\n' "${NODES_ARRAY[@]}" | jq -R . | jq -s .)
 
+          echo "Input: $NODES"
+          echo "JSON: $NODES_JSON"
+
           ansible-playbook playbooks/remove-worker.yml \
             -e "{\"nodes_to_remove\": $NODES_JSON}"
             --check \
