@@ -11,7 +11,6 @@ on:
         type: choice
         default: kubernetes
         options:
-          - workers
           - k8s-worker1
           - k8s-worker2
 
@@ -52,8 +51,12 @@ jobs:
         env:
           TARGET: ${{ inputs.limit }}
         run: |
-          set -o pipefail
+          IFS=',' read -ra NODES_ARRAY <<< "$NODES"
+
+          NODES_JSON=$(printf '%s\n' "${NODES_ARRAY[@]}" | jq -R . | jq -s .)
+
           ansible-playbook playbooks/remove-worker.yml \
+            -e "{\"nodes_to_remove\": $NODES_JSON}"
             --limit "$TARGET" \
             --check \
             --diff 2>&1
@@ -94,7 +97,12 @@ jobs:
         env:
           TARGET: ${{ inputs.limit }}
         run: |
-          ansible-playbook playbooks/remove-worker.yml --limit "$TARGET"
+          IFS=',' read -ra NODES_ARRAY <<< "$NODES"
+
+          NODES_JSON=$(printf '%s\n' "${NODES_ARRAY[@]}" | jq -R . | jq -s .)
+
+          ansible-playbook playbooks/remove-worker.yml \
+            -e "{\"nodes_to_remove\": $NODES_JSON}"
 
       - name: Remove SSH key
         if: always()
