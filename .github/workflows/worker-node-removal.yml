@@ -94,7 +94,7 @@ jobs:
 
       - name: Apply changes
         env:
-          TARGET: ${{ inputs.limit }}
+          NODES: ${{ inputs.nodes }}
         run: |
           IFS=',' read -ra NODES_ARRAY <<< "$NODES"
 
